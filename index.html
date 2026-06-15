@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>A4 tray — parametric 3D preview & generator</title>
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        font-family: system-ui, sans-serif;
+      }
+      #app {
+        position: fixed;
+        inset: 0;
+      }
+      #panel {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        width: 300px;
+        max-height: calc(100vh - 24px);
+        overflow-y: auto;
+        padding: 12px 14px;
+        background: rgba(255, 255, 255, 0.92);
+        border: 1px solid #d8d2c4;
+        border-radius: 8px;
+        font-size: 13px;
+        color: #4a4030;
+        backdrop-filter: blur(4px);
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+      }
+      #panel h1 {
+        font-size: 14px;
+        margin: 0 0 2px;
+      }
+      #panel .sub {
+        color: #8a8068;
+        font-size: 11px;
+        margin: 0 0 8px;
+      }
+      .group {
+        margin-top: 10px;
+        border-top: 1px solid #ece6d8;
+        padding-top: 6px;
+      }
+      .group > .gtitle {
+        font-weight: 600;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #9a8f76;
+        margin-bottom: 4px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 84px 48px;
+        align-items: center;
+        gap: 6px;
+        margin: 3px 0;
+      }
+      .row label {
+        font-size: 12px;
+      }
+      .row input[type="range"] {
+        width: 100%;
+      }
+      .row input[type="number"] {
+        width: 100%;
+        font-size: 12px;
+        padding: 1px 3px;
+        border: 1px solid #d2ccbd;
+        border-radius: 4px;
+      }
+      .toggle {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 8px 0 2px;
+      }
+      #status {
+        margin: 8px 0 0;
+        font-size: 12px;
+        min-height: 1em;
+      }
+      #status.err {
+        color: #b3261e;
+      }
+      #status.ok {
+        color: #4a7a3a;
+      }
+      #dims {
+        margin-top: 6px;
+        color: #6b5d44;
+        font-size: 11px;
+      }
+      #generate {
+        margin-top: 10px;
+        width: 100%;
+        padding: 7px 10px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #fff;
+        background: #6b5d44;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      #generate:hover {
+        background: #564a35;
+      }
+      #results {
+        margin-top: 10px;
+      }
+      #results .sheet {
+        margin-top: 8px;
+        border-top: 1px dashed #e0d9c9;
+        padding-top: 6px;
+      }
+      #results img {
+        width: 100%;
+        background: #fff;
+        border: 1px solid #e2dcce;
+        border-radius: 4px;
+        display: block;
+      }
+      #results .dl {
+        margin-top: 3px;
+        font-size: 11px;
+      }
+      #results a {
+        color: #6b5d44;
+        margin-right: 8px;
+      }
+      .hint {
+        margin-top: 10px;
+        color: #8a8068;
+        font-size: 11px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="panel">
+      <h1>Stackable A4 tray</h1>
+      <p class="sub">Parametric 3D preview &amp; cut-file generator</p>
+      <div id="controls"></div>
+      <div class="toggle">
+        <input id="landscape" type="checkbox" />
+        <label for="landscape">Hold A4 landscape (less waste)</label>
+      </div>
+      <div class="toggle">
+        <input id="explode" type="checkbox" /> <label for="explode">Explode stack</label>
+      </div>
+      <div id="dims"></div>
+      <div id="status"></div>
+      <button id="generate">Generate cut files</button>
+      <div id="results"></div>
+      <div class="hint">
+        Drag to orbit · scroll to zoom · right-drag to pan. The 3D model and the cut files are
+        derived from the same geometry — all trays nest together to minimise waste.
+      </div>
+    </div>
+    <script type="module" src="/src/viewer/main.ts"></script>
+  </body>
+</html>

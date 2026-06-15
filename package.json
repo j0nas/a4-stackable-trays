@@ -1,0 +1,24 @@
+{
+  "name": "a4-stackable-trays",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Parametric laser-cut generator for stackable A4 paper trays (xTool P2, 6mm ply). Emits SVG + DXF.",
+  "type": "module",
+  "scripts": {
+    "gen": "node src/generate.ts",
+    "dev": "vp dev",
+    "build": "vp build",
+    "preview": "vp preview",
+    "check": "vp check",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "three": "^0.184.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/three": "^0.184.1",
+    "typescript": "^5.8.0"
+  },
+  "packageManager": "pnpm@11.7.0"
+}
