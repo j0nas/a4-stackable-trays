@@ -223,3 +223,100 @@ export function normalize(part: Part): Part {
   const b = bbox(part);
   return translatePart(part, -b.minX, -b.minY);
 }
+
+// ---- collision / true-shape compaction support ----
+
+// Max distance `mover` can translate along the unit direction (dx,dy) before its boundary first
+// touches `blocker`'s boundary, given the two are disjoint to start. Returns Infinity if they
+// never meet along that ray. Exact for arbitrary (incl. concave) polygons: the first contact from
+// a disjoint start is always a vertex-edge incidence, so the answer is the smallest positive
+// translation over all (mover-vertex vs blocker-edge) and (blocker-vertex vs mover-edge) pairs.
+// (The edge normal used is the unnormalised (ey,-ex); only signs/ratios matter, so it's exact.)
+export function slideDistance(mover: Contour, dx: number, dy: number, blocker: Contour): number {
+  let best = Infinity;
+  const mn = mover.length;
+  const bn = blocker.length;
+  // mover vertex P advances onto a blocker edge Q->R
+  for (let i = 0; i < mn; i++) {
+    const P = mover[i]!;
+    for (let j = 0; j < bn; j++) {
+      const Q = blocker[j]!;
+      const R = blocker[(j + 1) % bn]!;
+      const ex = R.x - Q.x;
+      const ey = R.y - Q.y;
+      const ndotd = ey * dx - ex * dy;
+      if (Math.abs(ndotd) < EPS) continue;
+      const s = -(ey * (P.x - Q.x) - ex * (P.y - Q.y)) / ndotd;
+      if (s < 1e-9 || s >= best) continue;
+      const cx = P.x + s * dx - Q.x;
+      const cy = P.y + s * dy - Q.y;
+      const u = (cx * ex + cy * ey) / (ex * ex + ey * ey);
+      if (u < -1e-9 || u > 1 + 1e-9) continue;
+      best = s;
+    }
+  }
+  // mover edge Q->R sweeps onto a (static) blocker vertex P
+  for (let j = 0; j < bn; j++) {
+    const P = blocker[j]!;
+    for (let i = 0; i < mn; i++) {
+      const Q = mover[i]!;
+      const R = mover[(i + 1) % mn]!;
+      const ex = R.x - Q.x;
+      const ey = R.y - Q.y;
+      const ndotd = ey * dx - ex * dy;
+      if (Math.abs(ndotd) < EPS) continue;
+      const s = (ey * (P.x - Q.x) - ex * (P.y - Q.y)) / ndotd;
+      if (s < 1e-9 || s >= best) continue;
+      const cx = P.x - s * dx - Q.x;
+      const cy = P.y - s * dy - Q.y;
+      const u = (cx * ex + cy * ey) / (ex * ex + ey * ey);
+      if (u < -1e-9 || u > 1 + 1e-9) continue;
+      best = s;
+    }
+  }
+  return best;
+}
+
+function cross3(a: Pt, b: Pt, c: Pt): number {
+  return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+}
+
+function pointInContour(p: Pt, c: Contour): boolean {
+  let inside = false;
+  for (let i = 0, j = c.length - 1; i < c.length; j = i++) {
+    const a = c[i]!;
+    const b = c[j]!;
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+// True if two closed polygons share interior area. A proper edge crossing, or one polygon
+// containing the other, counts as overlap; polygons that merely touch or sit a clearance apart
+// do not. Used as the post-compaction overlap check (replaces a bbox-only test, which would flag
+// validly interlocked parts as colliding).
+export function contoursIntersect(a: Contour, b: Contour): boolean {
+  const an = a.length;
+  const bn = b.length;
+  for (let i = 0; i < an; i++) {
+    const p1 = a[i]!;
+    const p2 = a[(i + 1) % an]!;
+    for (let j = 0; j < bn; j++) {
+      const p3 = b[j]!;
+      const p4 = b[(j + 1) % bn]!;
+      const d1 = cross3(p3, p4, p1);
+      const d2 = cross3(p3, p4, p2);
+      const d3 = cross3(p1, p2, p3);
+      const d4 = cross3(p1, p2, p4);
+      if (
+        ((d1 > EPS && d2 < -EPS) || (d1 < -EPS && d2 > EPS)) &&
+        ((d3 > EPS && d4 < -EPS) || (d3 < -EPS && d4 > EPS))
+      ) {
+        return true;
+      }
+    }
+  }
+  return pointInContour(a[0]!, b) || pointInContour(b[0]!, a);
+}

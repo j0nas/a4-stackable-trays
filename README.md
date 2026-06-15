@@ -99,6 +99,14 @@ smallest **total stock area** — so it stands tall parts up beside the base and
 ones rather than spreading the rectangle out. If a part can't fit the chosen bed it is listed
 as a warning (use the slats, the front/rear pass-through, or smaller parameters).
 
+MaxRects only sees each part's bounding box, so it leaves a full box-plus-gap of air around every
+part even where the real outlines could mesh. A final **true-shape compaction pass** then slides
+each placed part toward the sheet origin until its actual outline (not its box) meets a neighbour
+or the border, keeping the inter-part gap — so concave features interlock (a side wall's rounded
+feet drop into the base's finger gaps), shrinking the per-sheet stock rectangle a little further.
+It only moves parts toward the origin, so the sheet count never changes and the result stays
+deterministic.
+
 In the default **portrait** orientation the base and both side walls are all ~315 mm long
 (A4's 297 mm + walls), which exceeds the 305 mm short axis — so they can't be rotated upright,
 and three such parts won't stack within the bed height. That forces ≥2 sheets even for one
@@ -150,7 +158,7 @@ All in millimetres unless noted. Defaults in parentheses.
 | `--a4Width` (210)          | paper short edge                                                                                       |
 | `--a4Length` (297)         | paper long edge                                                                                        |
 | `--clearance` (3)          | gap between paper and **each** interior wall (all four sides)                                          |
-| `--thickness` (6)          | material thickness                                                                                     |
+| `--thickness` (6.8)        | material thickness                                                                                     |
 | `--kerf` (0.15)            | laser kerf (total width removed); compensation = kerf/2                                                |
 | `--slotFit` (0.1)          | extra clearance added to notches/sockets for assembly                                                  |
 | `--depth` (35)             | usable paper depth above the base                                                                      |
@@ -199,7 +207,7 @@ src/
   geometry.ts   points/contours, kerf offset, fillets, transforms
   tray.ts       the six panels (finger joints, feet, sockets, split-front grab channel + floor scoop)
   assembly.ts   shared 3D placement of the panels (SVG preview + 3D viewer)
-  layout.ts     MaxRects nesting (rotation + 5 rules, minimises total stock-rectangle area)
+  layout.ts     MaxRects nesting (rotation + 5 rules) + true-shape compaction of the stock rect
   svg.ts        Part[] -> SVG (mm)
   dxf.ts        Part[] -> DXF R12 (mm, CUT layer)
   preview.ts    assembled isometric SVG preview

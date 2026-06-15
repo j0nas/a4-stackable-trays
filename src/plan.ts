@@ -8,7 +8,7 @@
 
 import { derive, type Derived, type Params } from "./params.ts";
 import { buildTray, type TrayMeta } from "./tray.ts";
-import { bbox, normalize, offsetPart, size, type Part } from "./geometry.ts";
+import { bbox, contoursIntersect, normalize, offsetPart, size, type Part } from "./geometry.ts";
 import { pack, type Sheet } from "./layout.ts";
 import { sheetToSvg } from "./svg.ts";
 import { sheetToDxf } from "./dxf.ts";
@@ -38,20 +38,22 @@ function assert(cond: boolean, msg: string): void {
   if (!cond) throw new Error(`Assertion failed: ${msg}`);
 }
 
-// Safety net for the packer: no two placed parts may overlap on a sheet.
+// Safety net for the packer + compaction: no two placed parts may overlap on a sheet. Checked at
+// the polygon level (a bbox test would false-positive on validly interlocked parts), with a bbox
+// quick-reject so it stays cheap.
 function assertNoOverlaps(sheets: Sheet[]): void {
   for (let s = 0; s < sheets.length; s++) {
-    const boxes = sheets[s]!.placements.map((p) => bbox(p.part));
-    for (let i = 0; i < boxes.length; i++) {
-      for (let j = i + 1; j < boxes.length; j++) {
+    const pls = sheets[s]!.placements;
+    const boxes = pls.map((p) => bbox(p.part));
+    for (let i = 0; i < pls.length; i++) {
+      for (let j = i + 1; j < pls.length; j++) {
         const a = boxes[i]!;
         const b = boxes[j]!;
-        const overlap =
-          a.minX < b.maxX - 1e-6 &&
-          b.minX < a.maxX - 1e-6 &&
-          a.minY < b.maxY - 1e-6 &&
-          b.minY < a.maxY - 1e-6;
-        assert(!overlap, `parts overlap on sheet ${s + 1}`);
+        if (a.maxX <= b.minX || b.maxX <= a.minX || a.maxY <= b.minY || b.maxY <= a.minY) continue;
+        assert(
+          !contoursIntersect(pls[i]!.part.outer, pls[j]!.part.outer),
+          `parts overlap on sheet ${s + 1}`,
+        );
       }
     }
   }

@@ -150,7 +150,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: "Material (mm)",
     items: [
-      { key: "thickness", label: "Ply thickness", min: 2, max: 12, step: 0.5 },
+      { key: "thickness", label: "Ply thickness", min: 2, max: 12, step: 0.1 },
       { key: "kerf", label: "Laser kerf", min: 0, max: 0.5, step: 0.01 },
       { key: "slotFit", label: "Slot fit clearance", min: 0, max: 0.5, step: 0.01 },
     ],
@@ -201,24 +201,60 @@ for (const g of GROUPS) {
     label.textContent = item.label;
     const range = document.createElement("input");
     range.type = "range";
+    range.min = String(item.min);
+    range.max = String(item.max);
+    range.step = String(item.step); // slider snaps to a coarse step for easy dragging
+    range.value = String(params[item.key]);
+
+    // The value box is a plain TEXT field, not <input type="number">. A number input only
+    // accepts the decimal separator of the browser locale (so it silently drops "," or "."),
+    // and reports its .value as "" for a half-typed "6." — which our old writeback then used to
+    // wipe the field. As text we parse it ourselves, accept BOTH "," and ".", and never rewrite
+    // the box mid-type, so the caret and partial input survive.
     const num = document.createElement("input");
-    num.type = "number";
-    for (const el of [range, num]) {
-      el.min = String(item.min);
-      el.max = String(item.max);
-      el.step = String(item.step);
-      el.value = String(params[item.key]);
-    }
-    const apply = (raw: string): void => {
-      const v = Number(raw);
+    num.type = "text";
+    num.inputMode = "decimal";
+    num.setAttribute("aria-label", item.label);
+    num.value = String(params[item.key]);
+
+    const parse = (raw: string): number => Number(raw.replace(",", "."));
+    const clamp = (v: number): number => Math.min(item.max, Math.max(item.min, v));
+    const tidy = (v: number): string => String(Number(v.toFixed(4))); // 6.9000001 -> "6.9"
+
+    // Commit a value to the model. `syncBox` rewrites the number field (slider drags, arrow
+    // keys); plain typing leaves the box alone so a partial entry like "6." isn't clobbered.
+    const commit = (raw: string, syncBox: boolean): void => {
+      if (raw.trim() === "") return; // mid-edit empty -> leave it, don't snap to 0
+      const v = parse(raw);
       if (!Number.isFinite(v)) return;
       (params[item.key] as number) = v;
-      range.value = raw;
-      num.value = raw;
+      range.value = String(v);
+      if (syncBox) num.value = tidy(v);
       refresh();
     };
-    range.addEventListener("input", () => apply(range.value));
-    num.addEventListener("input", () => apply(num.value));
+
+    range.addEventListener("input", () => commit(range.value, true));
+    num.addEventListener("input", () => commit(num.value, false));
+    num.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+      e.preventDefault(); // restore spinner-style nudging a text field otherwise lacks
+      const cur = parse(num.value);
+      const base = Number.isFinite(cur) ? cur : (params[item.key] as number);
+      const v = clamp(
+        Math.round((base + (e.key === "ArrowUp" ? item.step : -item.step)) / item.step) * item.step,
+      );
+      num.value = tidy(v);
+      commit(num.value, false);
+    });
+    num.addEventListener("blur", () => {
+      if (num.value.trim() === "") {
+        num.value = tidy(params[item.key] as number); // restore last good value
+        return;
+      }
+      const v = clamp(parse(num.value)); // tidy + clamp once the user leaves the field
+      num.value = Number.isFinite(v) ? tidy(v) : tidy(params[item.key] as number);
+      commit(num.value, false);
+    });
     row.append(label, range, num);
     gd.appendChild(row);
   }

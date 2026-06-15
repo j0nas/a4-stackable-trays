@@ -52,7 +52,7 @@ export const defaults: Params = {
   orientation: "portrait",
   clearance: 3,
 
-  thickness: 6,
+  thickness: 6.8,
   kerf: 0.15,
   slotFit: 0.1,
 

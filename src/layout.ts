@@ -13,9 +13,24 @@
 // boxes. So among all candidate layouts we keep the one with the fewest sheets and the tightest
 // total rectangle area — e.g. it stands the back wall up beside the base rather than laying it
 // flat, which would needlessly widen the sheet. Parts pack by bounding box and may rotate 90°.
-// Coordinates stay y-up here; the y-flip to screen happens in the writers.
+//
+// MaxRects is bbox-only, so it leaves a full bounding-box+gap of air around each part even where
+// the real OUTLINES could interlock. A final true-shape compaction pass (compact(), below) then
+// slides each part toward the sheet origin until its actual outline meets a neighbour or the
+// border — letting concave features mesh (a side wall's feet drop into the base's finger gaps) and
+// shrinking the stock rectangle further. Coordinates stay y-up here; the y-flip happens in writers.
 
-import { type Part, bbox, normalize, rotate90Part, size, translatePart } from "./geometry.ts";
+import {
+  type Contour,
+  type Part,
+  bbox,
+  dedupe,
+  normalize,
+  rotate90Part,
+  size,
+  slideDistance,
+  translatePart,
+} from "./geometry.ts";
 
 export type Placement = { part: Part }; // part already translated into sheet coordinates
 export type Sheet = { placements: Placement[]; usedW: number; usedH: number };
@@ -231,6 +246,79 @@ function layoutBetter(a: Bin[], b: Bin[]): boolean {
   return total(a) < total(b) - EPS;
 }
 
+function contourBox(c: Contour): { minX: number; minY: number; maxX: number; maxY: number } {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const p of c) {
+    if (p.x < minX) minX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y > maxY) maxY = p.y;
+  }
+  return { minX, minY, maxX, maxY };
+}
+
+// True-shape compaction. MaxRects packs by bounding box, so it leaves a full bbox+gap of air
+// around every part even where their real outlines could interlock. This post-pass slides each
+// part toward the sheet origin (down, then left) until its actual OUTLINE — not its box — meets a
+// neighbour or the sheet border, keeping >= `gap` of clearance to whatever stops it. That lets
+// concave features mesh (a side wall's feet drop into the base's finger gaps), shrinking the stock
+// rectangle. Parts only ever move toward the origin, so the bounding box never grows and the sheet
+// count is unchanged; the order is position-sorted, so it stays deterministic.
+function compact(placements: Placement[], margin: number, gap: number): Placement[] {
+  const n = placements.length;
+  if (n < 2) return placements;
+  // Independent copies of each outline in sheet coords, plus the cumulative shift applied to each.
+  const outers = placements.map((p) => dedupe(p.part.outer).map((q) => ({ x: q.x, y: q.y })));
+  const off = placements.map(() => ({ x: 0, y: 0 }));
+  const dirs: [number, number][] = [
+    [0, -1], // settle downward first
+    [-1, 0], // then leftward
+  ];
+  for (let round = 0; round < 8; round++) {
+    let moved = 0;
+    for (const [dx, dy] of dirs) {
+      const boxes = outers.map(contourBox);
+      const order = [...outers.keys()].sort((a, b) =>
+        dy === -1
+          ? boxes[a]!.minY - boxes[b]!.minY || a - b
+          : boxes[a]!.minX - boxes[b]!.minX || a - b,
+      );
+      for (const i of order) {
+        const box = boxes[i]!;
+        const cap = dx === -1 ? box.minX - margin : box.minY - margin; // distance to the border
+        if (cap <= 1e-6) continue;
+        let contact = Infinity;
+        for (let k = 0; k < n; k++) {
+          if (k === i) continue;
+          const bk = boxes[k]!;
+          // only neighbours overlapping the perpendicular span can block an axis-aligned slide
+          const offPath =
+            dy === -1
+              ? bk.maxX <= box.minX || bk.minX >= box.maxX
+              : bk.maxY <= box.minY || bk.minY >= box.maxY;
+          if (offPath) continue;
+          const d = slideDistance(outers[i]!, dx, dy, outers[k]!);
+          if (d < contact) contact = d;
+        }
+        const travel = Math.min(cap, contact - gap); // keep `gap` of clearance to a neighbour
+        if (travel <= 1e-6) continue;
+        const sx = dx * travel;
+        const sy = dy * travel;
+        outers[i] = outers[i]!.map((q) => ({ x: q.x + sx, y: q.y + sy }));
+        boxes[i] = contourBox(outers[i]!);
+        off[i]!.x += sx;
+        off[i]!.y += sy;
+        moved += travel;
+      }
+    }
+    if (moved < 1e-3) break;
+  }
+  return placements.map((p, i) => ({ part: translatePart(p.part, off[i]!.x, off[i]!.y) }));
+}
+
 export function pack(
   parts: Part[],
   bedW: number,
@@ -289,8 +377,16 @@ export function pack(
     return { sheets: [], warnings };
   }
 
-  return {
-    sheets: best.map((b) => ({ placements: b.placements, usedW: b.usedW, usedH: b.usedH })),
-    warnings,
-  };
+  const sheets = best.map((b) => {
+    const placements = compact(b.placements, margin, gap);
+    let usedW = 0;
+    let usedH = 0;
+    for (const pl of placements) {
+      const bb = bbox(pl.part);
+      if (bb.maxX > usedW) usedW = bb.maxX;
+      if (bb.maxY > usedH) usedH = bb.maxY;
+    }
+    return { placements, usedW, usedH };
+  });
+  return { sheets, warnings };
 }
