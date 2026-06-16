@@ -39,8 +39,9 @@ vp check     # format + lint + type-check
 
 `vp dev` is the screenshot above: every parameter on sliders, a **live 3D model**, a running
 **sheet-count / utilisation / part-count** readout, and **Generate cut files** that runs the
-exact same pipeline as the CLI and offers the nested sheets as SVG/DXF downloads — all
-client-side, no server. The 3D model, the SVG previews, and the cut files are all derived from
+exact same pipeline as the CLI and offers the nested sheets as SVG/DXF downloads — or the whole
+generation (all sheets + manifest + previews) as one dated **`.zip`** so downloads from
+different runs can't get mixed up — all client-side, no server. The 3D model, the SVG previews, and the cut files are all derived from
 one geometry via the shared `plan()` pipeline, so they can never drift.
 
 ## Parameters

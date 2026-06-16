@@ -9,6 +9,7 @@ import { defaults, derive, type Params } from "../params.ts";
 import { buildTray } from "../tray.ts";
 import { trayAssembly, ROLE_SHADE, type PlacedPanel } from "../assembly.ts";
 import { plan, type PlanFile } from "../plan.ts";
+import { makeZip } from "../zip.ts";
 
 const params: Params = { ...defaults };
 const SHOWN_CAP = 8; // cap trays rendered in 3D (layout still uses the full count)
@@ -327,6 +328,28 @@ function link(f: PlanFile): HTMLAnchorElement {
   return a;
 }
 
+// YYYYMMDD-HHMMSS, for naming a download so two generations never collide.
+function stamp(): string {
+  const d = new Date();
+  const p = (n: number): string => String(n).padStart(2, "0");
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+}
+
+// Bundle a whole generation (every sheet + manifest + previews) into one dated .zip, with the
+// files nested under a folder of the same name so unzipping different generations never mixes
+// downloads. Built on click so the timestamp reflects the download and no blob URL is leaked.
+function downloadZip(r: ReturnType<typeof plan>): void {
+  const base = `a4-trays-${r.params.count}x-${stamp()}`;
+  const entries = r.files.map((f) => ({ name: `${base}/${f.name}`, content: f.content }));
+  const blob = new Blob([makeZip(entries)], { type: "application/zip" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${base}.zip`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
 document.getElementById("generate")!.addEventListener("click", () => {
   resultsEl.innerHTML = "";
   let r: ReturnType<typeof plan>;
@@ -356,6 +379,13 @@ document.getElementById("generate")!.addEventListener("click", () => {
     warn.textContent = r.warnings.join("  ");
     resultsEl.appendChild(warn);
   }
+
+  const zipBtn = document.createElement("button");
+  zipBtn.id = "zipall";
+  zipBtn.type = "button";
+  zipBtn.textContent = `⬇ Download all (.zip) — ${r.files.length} files`;
+  zipBtn.addEventListener("click", () => downloadZip(r));
+  resultsEl.appendChild(zipBtn);
 
   const byName = (n: string): PlanFile | undefined => r.files.find((f) => f.name === n);
   const topLinks = document.createElement("div");
