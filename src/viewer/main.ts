@@ -390,7 +390,7 @@ document.getElementById("generate")!.addEventListener("click", () => {
   const note = document.createElement("div");
   note.style.fontSize = "11px";
   note.style.color = "#8a8068";
-  note.textContent = "Stock = the rectangle to cut per sheet (≈10 mm oversize for the laser edge).";
+  note.textContent = "Stock = the rectangle to cut per sheet.";
   resultsEl.appendChild(note);
 
   if (r.warnings.length) {
