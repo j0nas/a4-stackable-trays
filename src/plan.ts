@@ -116,6 +116,11 @@ function buildManifest(
       p.tabProud ? `, tabs proud ${p.tabProud} mm — sand flush after assembly` : ""
     })`,
   );
+  if (p.edgeRadius) {
+    lines.push(
+      `Edge rounding:    ${p.edgeRadius} mm on the front rim (scoop/sockets opened for sanding)`,
+    );
+  }
   lines.push(`Interior (WxDxH): ${fmt(d.iw)} x ${fmt(d.id)} x ${fmt(d.wallHeight)} mm`);
   lines.push(`Usable depth:     ${fmt(p.depth)} mm above the base`);
   lines.push(

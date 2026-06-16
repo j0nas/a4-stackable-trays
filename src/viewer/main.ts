@@ -161,6 +161,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { key: "fingerWidth", label: "Corner finger width", min: 6, max: 40, step: 1 },
       { key: "baseTabWidth", label: "Base finger width", min: 8, max: 40, step: 1 },
       { key: "tabProud", label: "Finger overhang (sand flush)", min: 0, max: 3, step: 0.1 },
+      { key: "edgeRadius", label: "Edge rounding (sanding)", min: 0, max: 8, step: 0.5 },
     ],
   },
   {

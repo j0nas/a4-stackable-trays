@@ -25,6 +25,7 @@ import { dedupe, fillet, roundCorners, type Part, type Pt } from "./geometry.ts"
 const pt = (x: number, y: number): Pt => ({ x, y });
 
 const ARC_SEGS = 8; // straight segments per rounded corner
+const TOOL_R = 6; // mm: smallest radius a sanding sponge/dowel can reach into a concave corner
 
 export type FingerSpec = { count: number; seg: number; len: number };
 
@@ -271,6 +272,7 @@ export function validateParams(p: Params, d: Derived): void {
       p.tabProud >= 0 && p.tabProud <= t,
       `tabProud (${p.tabProud}) must be between 0 and thickness (${t})`,
     ],
+    [p.edgeRadius >= 0, `edgeRadius (${p.edgeRadius}) must be >= 0`],
   ];
   for (const [ok, msg] of checks) if (!ok) throw new Error(`Invalid parameters: ${msg}`);
 }
@@ -289,6 +291,13 @@ export function buildTray(p: Params): { parts: TrayParts; meta: TrayMeta } {
   // seating is set by the gap floors, which don't move. Wall notches that RECEIVE base tabs stay
   // at t (they only need to clear the base thickness); only the protruding members use tp.
   const tp = t + p.tabProud;
+  // Edge rounding for sandability. >0 turns on "sanding mode": the exposed convex corners that
+  // frame the open front get a fillet of `er`, and the concave corners (grab scoop, sockets) are
+  // floored to a sanding-tool radius (`cFloor`) so a sponge can reach in. The rim corners that sit
+  // atop the full-height finger joints are left sharp on purpose — rounding them would deform the
+  // mating gaps. er=0 leaves every corner sharp, byte-identical to the un-rounded output.
+  const er = p.edgeRadius;
+  const cFloor = er > 0 ? TOOL_R : 0;
 
   const cornerW = fingerSpec(wallHeight, p.fingerWidth);
   const cornerF = fingerSpec(p.frontHeight, p.fingerWidth);
@@ -314,7 +323,7 @@ export function buildTray(p: Params): { parts: TrayParts; meta: TrayMeta } {
   // Rounded foot/socket profile: a gentle inward taper plus rounded deep corners, echoing the
   // rounded grab scoop. The matching socket reuses footProfile so feet always seat.
   const footInset = Math.min(fh * 0.4, specID.seg * 0.35);
-  const rFoot = Math.min(fh * 0.5, specID.seg * 0.35);
+  const rFoot = Math.max(Math.min(fh * 0.5, specID.seg * 0.35), cFloor);
 
   // Grab channel: a centred, full-height opening that splits the front wall, with a matching
   // scoop cut back into the base floor — so a stack of paper is easy to lift from the front.
@@ -326,9 +335,9 @@ export function buildTray(p: Params): { parts: TrayParts; meta: TrayMeta } {
   const grab = p.grabDepth;
   // Scoop corner radii (matching the rounded feet): a generous round at the front-wall mouth,
   // smaller rounds where the channel/floor scoop meet the floor line and the scoop's back edge.
-  const rMouth = Math.min(p.frontHeight * 0.45, (xR - xL) * 0.3, 10);
-  const rFloor = Math.min(grab * 0.3, (xR - xL) * 0.25, 5);
-  const rBack = Math.min(grab * 0.4, (xR - xL) * 0.3, 12);
+  const rMouth = Math.max(Math.min(p.frontHeight * 0.45, (xR - xL) * 0.3, 10), cFloor);
+  const rFloor = Math.max(Math.min(grab * 0.3, (xR - xL) * 0.25, 5), cFloor);
+  const rBack = Math.max(Math.min(grab * 0.4, (xR - xL) * 0.3, 12), cFloor);
 
   // ---- BASE: iw x id, finger tabs (depth t, gap-first) on all four edges, with a centred
   //      scoop cut back into the front edge over [xL, xR] to grabDepth ----
@@ -390,7 +399,10 @@ export function buildTray(p: Params): { parts: TrayParts; meta: TrayMeta } {
     const frontFingers = fingerPolyline(pt(0, 0), pt(0, p.frontHeight), -1, 0, tp, cornerF, true);
     frontFingers.reverse();
     o.push(...frontFingers);
-    return { name: "side", outer: o, holes: [] };
+    // soften the exposed front-top corner (the side rises above the low front wall here, so this
+    // corner is free of any joint) when sanding-mode is on; otherwise leave the ring untouched.
+    const outer = er > 0 ? roundCorners(dedupe(o), [{ p: pt(0, wallHeight), r: er }], ARC_SEGS) : o;
+    return { name: "side", outer, holes: [] };
   })();
 
   // ---- BACK: iw x wallHeight; finger-jointed bottom + corner fingers L/R ----
@@ -426,6 +438,7 @@ export function buildTray(p: Params): { parts: TrayParts; meta: TrayMeta } {
       [
         { p: pt(xTopR, yTop), r: rMouth },
         { p: pt(xR, 0), r: rFloor },
+        { p: pt(iw, yTop), r: er }, // exposed top-outer corner of the front (no-op when er=0)
       ],
       ARC_SEGS,
     );
@@ -447,6 +460,7 @@ export function buildTray(p: Params): { parts: TrayParts; meta: TrayMeta } {
       [
         { p: pt(xTopL, yTop), r: rMouth },
         { p: pt(xL, 0), r: rFloor },
+        { p: pt(0, yTop), r: er }, // exposed top-outer corner of the front (no-op when er=0)
       ],
       ARC_SEGS,
     );

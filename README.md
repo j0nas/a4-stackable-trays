@@ -47,31 +47,32 @@ one geometry via the shared `plan()` pipeline, so they can never drift.
 
 All in millimetres. Defaults in parentheses; override any as a `--flag` or in the web app.
 
-| Flag                       | Meaning                                                                                                                                |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `--count` (3)              | number of identical trays                                                                                                              |
-| `--orientation` (portrait) | `portrait` (A4 long edge front-to-back) or `landscape` (across the front; less waste)                                                  |
-| `--a4Width` (210)          | paper short edge                                                                                                                       |
-| `--a4Length` (297)         | paper long edge                                                                                                                        |
-| `--clearance` (3)          | gap between paper and each interior wall                                                                                               |
-| `--thickness` (6.8)        | material thickness                                                                                                                     |
-| `--kerf` (0.15)            | laser kerf (total width removed); compensation = kerf/2                                                                                |
-| `--slotFit` (0.1)          | extra clearance added to notches/sockets for assembly                                                                                  |
-| `--depth` (35)             | usable paper depth above the base                                                                                                      |
-| `--frontHeight` (20)       | height of the low front wall                                                                                                           |
-| `--footHeight` (10)        | feet depth / socket depth (the stacking engagement)                                                                                    |
-| `--fingerWidth` (14)       | target finger width for the corner joints                                                                                              |
-| `--baseTabWidth` (18)      | target finger width for the base-to-wall (bottom) joints                                                                               |
-| `--tabProud` (0)           | extra length so fingers/tabs stand **proud** of each face — assemble, then sand the nubs flush to remove the charred edges (0 = flush) |
-| `--scoopTopW` (80)         | grab channel width at the front top edge                                                                                               |
-| `--scoopBotW` (54)         | grab channel width where it meets the floor                                                                                            |
-| `--grabDepth` (30)         | how far the base floor scoop cuts back from the front                                                                                  |
-| `--bedWidth` (600)         | machine working area, long axis                                                                                                        |
-| `--bedHeight` (305)        | machine working area, short axis                                                                                                       |
-| `--honeycomb`              | preset the bed to 556 × 280 (honeycomb panel)                                                                                          |
-| `--margin` (5)             | empty border kept around each sheet                                                                                                    |
-| `--partGap` (4)            | gap between parts                                                                                                                      |
-| `--outDir` (out)           | output directory                                                                                                                       |
+| Flag                       | Meaning                                                                                                                                                    |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--count` (3)              | number of identical trays                                                                                                                                  |
+| `--orientation` (portrait) | `portrait` (A4 long edge front-to-back) or `landscape` (across the front; less waste)                                                                      |
+| `--a4Width` (210)          | paper short edge                                                                                                                                           |
+| `--a4Length` (297)         | paper long edge                                                                                                                                            |
+| `--clearance` (3)          | gap between paper and each interior wall                                                                                                                   |
+| `--thickness` (6.8)        | material thickness                                                                                                                                         |
+| `--kerf` (0.15)            | laser kerf (total width removed); compensation = kerf/2                                                                                                    |
+| `--slotFit` (0.1)          | extra clearance added to notches/sockets for assembly                                                                                                      |
+| `--depth` (35)             | usable paper depth above the base                                                                                                                          |
+| `--frontHeight` (20)       | height of the low front wall                                                                                                                               |
+| `--footHeight` (10)        | feet depth / socket depth (the stacking engagement)                                                                                                        |
+| `--fingerWidth` (14)       | target finger width for the corner joints                                                                                                                  |
+| `--baseTabWidth` (18)      | target finger width for the base-to-wall (bottom) joints                                                                                                   |
+| `--tabProud` (0)           | extra length so fingers/tabs stand **proud** of each face — assemble, then sand the nubs flush to remove the charred edges (0 = flush)                     |
+| `--edgeRadius` (0)         | round the exposed front-rim corners by this radius and open the scoop/socket concaves to a sanding-tool radius, so a sponge reaches every edge (0 = sharp) |
+| `--scoopTopW` (80)         | grab channel width at the front top edge                                                                                                                   |
+| `--scoopBotW` (54)         | grab channel width where it meets the floor                                                                                                                |
+| `--grabDepth` (30)         | how far the base floor scoop cuts back from the front                                                                                                      |
+| `--bedWidth` (600)         | machine working area, long axis                                                                                                                            |
+| `--bedHeight` (305)        | machine working area, short axis                                                                                                                           |
+| `--honeycomb`              | preset the bed to 556 × 280 (honeycomb panel)                                                                                                              |
+| `--margin` (5)             | empty border kept around each sheet                                                                                                                        |
+| `--partGap` (4)            | gap between parts                                                                                                                                          |
+| `--outDir` (out)           | output directory                                                                                                                                           |
 
 ## Design
 
