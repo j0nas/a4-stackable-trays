@@ -151,7 +151,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: "Material (mm)",
     items: [
-      { key: "thickness", label: "Ply thickness", min: 2, max: 12, step: 0.1 },
+      { key: "thickness", label: "Thickness", min: 2, max: 12, step: 0.1 },
       { key: "kerf", label: "Laser kerf", min: 0, max: 0.5, step: 0.01 },
       { key: "slotFit", label: "Slot fit clearance", min: 0, max: 0.5, step: 0.01 },
     ],
@@ -291,7 +291,7 @@ function refresh(): void {
   resultsEl.innerHTML = ""; // params changed → previous cut files are stale
   if (!safeBuild()) return;
   const d = derive(params);
-  dimsEl.textContent = `Interior ${d.iw}×${d.id}×${d.wallHeight} mm · ${params.thickness} mm ply${
+  dimsEl.textContent = `Interior ${d.iw}×${d.id}×${d.wallHeight} mm · ${params.thickness} mm${
     params.count > SHOWN_CAP ? ` · showing ${SHOWN_CAP} of ${params.count} in 3D` : ""
   }`;
   try {

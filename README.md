@@ -1,6 +1,6 @@
 # Stackable A4 paper trays — laser-cut generator
 
-Parametric generator for **stackable, open-front A4 paper trays**, cut from plywood on an
+Parametric generator for **stackable, open-front A4 paper trays**, cut from sheet stock on an
 **xTool P2**. It emits ready-to-cut **SVG** and **DXF** (one file per machine-bed sheet) plus a
 manifest, with **zero runtime dependencies**.
 
@@ -25,7 +25,7 @@ node src/generate.ts --honeycomb              # pack for the 556×280 honeycomb 
 Defaults give **3 trays** (18 parts) nested onto 600×305 mm bed sheets, plus two assembled
 isometric previews (`preview-single.svg`, `preview-stack.svg`) for eyeballing the result. The
 manifest lists a **stock rectangle** per sheet (that sheet's parts' bounding box) so you can
-break a large ply sheet down on a saw first — cut each rectangle ~10 mm oversize and position
+break a large sheet down on a saw first — cut each rectangle ~10 mm oversize and position
 the design over it in xTool Studio.
 
 ### Interactive web app (Vite+ / Three.js)
@@ -121,7 +121,7 @@ shallower tray.
 
 1. Import `out/sheet-1.svg` (one file per sheet). The SVG carries real **mm** units — check a
    known edge measures its nominal length after import.
-2. All lines are one cut colour (`#ff0000`); set them to **Cut** with your ply settings. There
+2. All lines are one cut colour (`#ff0000`); set them to **Cut** with your material settings. There
    is nothing to engrave.
 3. The **DXF** files are identical geometry, a fallback for LightBurn / Fusion / etc.
 4. Dry-fit one tray before cutting the rest. Joints too tight → raise `--slotFit` (or `--kerf`);

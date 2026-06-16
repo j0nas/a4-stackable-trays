@@ -239,7 +239,7 @@ function stockArea(bin: Bin): number {
 }
 
 // Compare two complete layouts: fewer sheets wins; then the smaller TOTAL stock area (sum of the
-// per-sheet bounding boxes), since each sheet is cut as its own rectangle from larger ply.
+// per-sheet bounding boxes), since each sheet is cut as its own rectangle from larger stock.
 function layoutBetter(a: Bin[], b: Bin[]): boolean {
   if (a.length !== b.length) return a.length < b.length;
   const total = (bins: Bin[]) => bins.reduce((s, bn) => s + stockArea(bn), 0);

@@ -15,7 +15,7 @@ import { sheetToDxf } from "./dxf.ts";
 import { previewSvg } from "./preview.ts";
 
 export type PlanFile = { name: string; content: string; mime: string };
-// cutW/cutH = the stock rectangle (parts' bounding box) to cut from larger ply for this sheet.
+// cutW/cutH = the stock rectangle (parts' bounding box) to cut from larger stock for this sheet.
 export type SheetStat = { index: number; parts: number; cutW: number; cutH: number; pct: number };
 export type PlanStats = {
   sheetCount: number;
@@ -111,16 +111,21 @@ function buildManifest(
   lines.push(
     `Orientation:      ${p.orientation} (A4 ${p.a4Width}x${p.a4Length} mm, ${p.clearance} mm clearance all sides)`,
   );
+  lines.push(`Material:         ${p.thickness} mm (kerf ${p.kerf} mm, slot fit ${p.slotFit} mm)`);
   lines.push(
-    `Material:         ${p.thickness} mm (kerf ${p.kerf} mm, slot fit ${p.slotFit} mm${
-      p.tabProud ? `, tabs proud ${p.tabProud} mm — sand flush after assembly` : ""
-    })`,
+    `Finger overhang:  ${
+      p.tabProud
+        ? `${p.tabProud} mm proud — sand the nubs flush after assembly`
+        : `0 mm — fingers flush`
+    }`,
   );
-  if (p.edgeRadius) {
-    lines.push(
-      `Edge rounding:    ${p.edgeRadius} mm on the front rim (scoop/sockets opened for sanding)`,
-    );
-  }
+  lines.push(
+    `Edge rounding:    ${
+      p.edgeRadius
+        ? `${p.edgeRadius} mm on the front rim — scoop/sockets opened for sanding`
+        : `0 mm — sharp corners`
+    }`,
+  );
   lines.push(`Interior (WxDxH): ${fmt(d.iw)} x ${fmt(d.id)} x ${fmt(d.wallHeight)} mm`);
   lines.push(`Usable depth:     ${fmt(p.depth)} mm above the base`);
   lines.push(
@@ -134,6 +139,9 @@ function buildManifest(
   );
   lines.push(``);
   lines.push(`Joints:`);
+  lines.push(
+    `  finger width:   ${p.fingerWidth} mm corners, ${p.baseTabWidth} mm base-to-wall (targets; actual counts below)`,
+  );
   lines.push(
     `  corner fingers: ${meta.cornerW.count} (sides<->back), ${meta.cornerF.count} (sides<->front)`,
   );
@@ -156,7 +164,7 @@ function buildManifest(
   );
   lines.push(``);
   lines.push(
-    `Stock to cut (break your ply into these rectangles, ~10 mm oversize for the laser edge):`,
+    `Stock to cut (break your stock into these rectangles, ~10 mm oversize for the laser edge):`,
   );
   for (const s of stats.perSheet) {
     lines.push(
@@ -231,7 +239,7 @@ export function plan(p: Params): PlanResult {
   });
 
   const perSheet: SheetStat[] = sheets.map((s, i) => {
-    // Tight bounding box of the parts on this sheet = the stock rectangle to cut from big ply.
+    // Tight bounding box of the parts on this sheet = the stock rectangle to cut from larger stock.
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
