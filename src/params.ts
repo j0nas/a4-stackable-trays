@@ -29,6 +29,10 @@ export type Params = {
   // Joinery
   fingerWidth: number; // mm target finger width for corner joints
   baseTabWidth: number; // mm target finger width for the base-to-wall (bottom) joints
+  // mm extra length on every finger/tab beyond the mating panel's face, so the teeth stand
+  // PROUD after assembly. Sand the protruding nubs flush to take off the charred laser end-grain
+  // (better look + far less burnt smell). 0 = flush (teeth end level with the face, the default).
+  tabProud: number;
 
   // Front grab channel: a centred trapezoid cut FULL height through the front wall, so the
   // front splits into two pieces. A matching scoop is cut into the base floor (so a stack of
@@ -63,6 +67,7 @@ export const defaults: Params = {
 
   fingerWidth: 14,
   baseTabWidth: 18,
+  tabProud: 0,
 
   scoopTopW: 80,
   scoopBotW: 54,
@@ -107,6 +112,7 @@ export const numericKeys: (keyof Params)[] = [
   "footHeight",
   "fingerWidth",
   "baseTabWidth",
+  "tabProud",
   "scoopTopW",
   "scoopBotW",
   "grabDepth",

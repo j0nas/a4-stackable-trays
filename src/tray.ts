@@ -267,6 +267,10 @@ export function validateParams(p: Params, d: Derived): void {
       p.grabDepth > t && p.grabDepth < d.id - 2 * t,
       `grabDepth (${p.grabDepth}) must be between thickness (${t}) and id-2*thickness (${d.id - 2 * t})`,
     ],
+    [
+      p.tabProud >= 0 && p.tabProud <= t,
+      `tabProud (${p.tabProud}) must be between 0 and thickness (${t})`,
+    ],
   ];
   for (const [ok, msg] of checks) if (!ok) throw new Error(`Invalid parameters: ${msg}`);
 }
@@ -279,6 +283,12 @@ export function buildTray(p: Params): { parts: TrayParts; meta: TrayMeta } {
   const sf = p.slotFit;
   const { iw, id, wallHeight } = d;
   const fh = p.footHeight;
+  // Finger/tab protrusion length. Flush joints reach exactly the mating panel's face (= t); with
+  // tabProud the teeth run past it so the nubs can be sanded flush after assembly. Corner joints
+  // are perpendicular interlocks, so lengthening both mating combs only adds the proud overhang —
+  // seating is set by the gap floors, which don't move. Wall notches that RECEIVE base tabs stay
+  // at t (they only need to clear the base thickness); only the protruding members use tp.
+  const tp = t + p.tabProud;
 
   const cornerW = fingerSpec(wallHeight, p.fingerWidth);
   const cornerF = fingerSpec(p.frontHeight, p.fingerWidth);
@@ -328,7 +338,7 @@ export function buildTray(p: Params): { parts: TrayParts; meta: TrayMeta } {
     // Odd segments protrude as tabs, except the two channel-adjacent fingers (kL-1, kR) which are
     // forced flush so the scoop walls meet solid wall (matching the forced-solid front halves).
     const isTab = (k: number): boolean => k % 2 === 1 && k !== kL - 1 && k !== kR;
-    const lvl = (k: number): number => (isTab(k) ? -t : 0);
+    const lvl = (k: number): number => (isTab(k) ? -tp : 0);
     o.push(pt(0, lvl(0)));
     for (let k = 1; k < kL; k++) {
       o.push(pt(k * specIW.seg, lvl(k - 1)), pt(k * specIW.seg, lvl(k)));
@@ -338,9 +348,9 @@ export function buildTray(p: Params): { parts: TrayParts; meta: TrayMeta } {
       o.push(pt(k * specIW.seg, lvl(k - 1)), pt(k * specIW.seg, lvl(k)));
     }
     o.push(pt(iw, lvl(specIW.count - 1)));
-    o.push(...fingerPolyline(pt(iw, 0), pt(iw, id), +1, 0, t, specID, false, skipLong)); // right
-    o.push(...fingerPolyline(pt(iw, id), pt(0, id), 0, +1, t, specIW, false)); // back (+y)
-    o.push(...fingerPolyline(pt(0, id), pt(0, 0), -1, 0, t, specID, false, skipLong)); // left
+    o.push(...fingerPolyline(pt(iw, 0), pt(iw, id), +1, 0, tp, specID, false, skipLong)); // right
+    o.push(...fingerPolyline(pt(iw, id), pt(0, id), 0, +1, tp, specIW, false)); // back (+y)
+    o.push(...fingerPolyline(pt(0, id), pt(0, 0), -1, 0, tp, specID, false, skipLong)); // left
     // round the floor-scoop corners (back + where it meets the front edge)
     const ring = roundCorners(
       dedupe(o),
@@ -359,7 +369,7 @@ export function buildTray(p: Params): { parts: TrayParts; meta: TrayMeta } {
   const side: Part = (() => {
     const o: Pt[] = [];
     o.push(...sideBottomEdge(specID, t, sf, footSegRanges, fh, footInset, rFoot)); // notches + feet
-    o.push(...fingerPolyline(pt(id, 0), pt(id, wallHeight), +1, 0, t, cornerW, true)); // back edge
+    o.push(...fingerPolyline(pt(id, 0), pt(id, wallHeight), +1, 0, tp, cornerW, true)); // back edge
     // top edge back -> front with sockets (rounded, matching the feet + slotFit clearance)
     o.push(pt(id, wallHeight));
     for (const [a, b] of [...socketRanges].reverse()) {
@@ -377,7 +387,7 @@ export function buildTray(p: Params): { parts: TrayParts; meta: TrayMeta } {
     o.push(pt(0, wallHeight));
     // front edge: plain down to frontHeight, then fingers (out -x) down to 0
     o.push(pt(0, p.frontHeight));
-    const frontFingers = fingerPolyline(pt(0, 0), pt(0, p.frontHeight), -1, 0, t, cornerF, true);
+    const frontFingers = fingerPolyline(pt(0, 0), pt(0, p.frontHeight), -1, 0, tp, cornerF, true);
     frontFingers.reverse();
     o.push(...frontFingers);
     return { name: "side", outer: o, holes: [] };
@@ -387,9 +397,9 @@ export function buildTray(p: Params): { parts: TrayParts; meta: TrayMeta } {
   const back: Part = (() => {
     const o: Pt[] = [];
     o.push(...bottomEdge(specIW, t, sf)); // bottom notches
-    o.push(...fingerPolyline(pt(iw, 0), pt(iw, wallHeight), +1, 0, t, cornerW, false)); // right
+    o.push(...fingerPolyline(pt(iw, 0), pt(iw, wallHeight), +1, 0, tp, cornerW, false)); // right
     o.push(pt(iw, wallHeight), pt(0, wallHeight)); // top plain
-    const leftFingers = fingerPolyline(pt(0, 0), pt(0, wallHeight), -1, 0, t, cornerW, false);
+    const leftFingers = fingerPolyline(pt(0, 0), pt(0, wallHeight), -1, 0, tp, cornerW, false);
     leftFingers.reverse();
     o.push(...leftFingers); // left
     return { name: "back", outer: o, holes: [] };
@@ -408,7 +418,7 @@ export function buildTray(p: Params): { parts: TrayParts; meta: TrayMeta } {
   const frontR: Part = (() => {
     const o: Pt[] = [];
     o.push(...bottomEdgeRange(specIW.seg, kR, specIW.count, t, sf, kR)); // bottom (xR -> iw)
-    o.push(...fingerPolyline(pt(iw, 0), pt(iw, yTop), +1, 0, t, cornerF, false)); // right corner
+    o.push(...fingerPolyline(pt(iw, 0), pt(iw, yTop), +1, 0, tp, cornerF, false)); // right corner
     o.push(pt(iw, yTop), pt(xTopR, yTop)); // top edge to channel
     o.push(pt(xR, 0)); // channel wall slant down to the floor
     const ring = roundCorners(
@@ -429,7 +439,7 @@ export function buildTray(p: Params): { parts: TrayParts; meta: TrayMeta } {
     o.push(...bottomEdgeRange(specIW.seg, 0, kL, t, sf, kL - 1)); // bottom (0 -> xL)
     o.push(pt(xTopL, yTop)); // channel wall slant up to the top
     o.push(pt(0, yTop)); // top edge to the left corner
-    const leftFingers = fingerPolyline(pt(0, 0), pt(0, yTop), -1, 0, t, cornerF, false);
+    const leftFingers = fingerPolyline(pt(0, 0), pt(0, yTop), -1, 0, tp, cornerF, false);
     leftFingers.reverse();
     o.push(...leftFingers); // left corner down to the floor
     const ring = roundCorners(

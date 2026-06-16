@@ -111,7 +111,11 @@ function buildManifest(
   lines.push(
     `Orientation:      ${p.orientation} (A4 ${p.a4Width}x${p.a4Length} mm, ${p.clearance} mm clearance all sides)`,
   );
-  lines.push(`Material:         ${p.thickness} mm (kerf ${p.kerf} mm, slot fit ${p.slotFit} mm)`);
+  lines.push(
+    `Material:         ${p.thickness} mm (kerf ${p.kerf} mm, slot fit ${p.slotFit} mm${
+      p.tabProud ? `, tabs proud ${p.tabProud} mm — sand flush after assembly` : ""
+    })`,
+  );
   lines.push(`Interior (WxDxH): ${fmt(d.iw)} x ${fmt(d.id)} x ${fmt(d.wallHeight)} mm`);
   lines.push(`Usable depth:     ${fmt(p.depth)} mm above the base`);
   lines.push(
