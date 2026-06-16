@@ -10,8 +10,9 @@ import { buildTray } from "../tray.ts";
 import { trayAssembly, ROLE_SHADE, type PlacedPanel } from "../assembly.ts";
 import { plan, type PlanFile } from "../plan.ts";
 import { makeZip } from "../zip.ts";
+import { clearParams, loadParams, saveParams } from "./storage.ts";
 
-const params: Params = { ...defaults };
+const params: Params = loadParams(defaults); // restore the last session's settings, if any
 const SHOWN_CAP = 8; // cap trays rendered in 3D (layout still uses the full count)
 
 // ---- three.js scene ----
@@ -190,6 +191,10 @@ const dimsEl = document.getElementById("dims")!;
 const resultsEl = document.getElementById("results")!;
 const explodeEl = document.getElementById("explode") as HTMLInputElement;
 
+// One resync per control: pushes the current params value back into its slider + text box. Used
+// by "Reset to defaults" to refresh every field after params is rewritten.
+const syncers: (() => void)[] = [];
+
 for (const g of GROUPS) {
   const gd = document.createElement("div");
   gd.className = "group";
@@ -258,6 +263,10 @@ for (const g of GROUPS) {
       num.value = Number.isFinite(v) ? tidy(v) : tidy(params[item.key] as number);
       commit(num.value, false);
     });
+    syncers.push(() => {
+      range.value = String(params[item.key]);
+      num.value = tidy(params[item.key] as number);
+    });
     row.append(label, range, num);
     gd.appendChild(row);
   }
@@ -274,6 +283,17 @@ landscapeEl.addEventListener("change", () => {
   frameCamera(true); // footprint changes a lot — recentre
 });
 
+// Reset every parameter to its default and forget the persisted settings, so a later reload tracks
+// the current defaults rather than a saved snapshot. refresh(false) rebuilds without re-persisting.
+document.getElementById("reset")!.addEventListener("click", () => {
+  Object.assign(params, defaults); // keep the same object reference the controls close over
+  clearParams();
+  for (const sync of syncers) sync();
+  landscapeEl.checked = params.orientation === "landscape";
+  refresh(false);
+  frameCamera(true);
+});
+
 // ---- refresh (live 3D + layout summary) ----
 function safeBuild(): boolean {
   try {
@@ -287,7 +307,8 @@ function safeBuild(): boolean {
   }
 }
 
-function refresh(): void {
+function refresh(persist = true): void {
+  if (persist) saveParams(params); // persist the current settings on every change (incl. invalid)
   resultsEl.innerHTML = ""; // params changed → previous cut files are stale
   if (!safeBuild()) return;
   const d = derive(params);

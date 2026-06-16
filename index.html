@@ -114,6 +114,20 @@
       #generate:hover {
         background: #564a35;
       }
+      #reset {
+        margin-top: 8px;
+        padding: 3px 8px;
+        font-size: 11px;
+        color: #8a8068;
+        background: none;
+        border: 1px solid #d8cfb8;
+        border-radius: 5px;
+        cursor: pointer;
+      }
+      #reset:hover {
+        color: #564a35;
+        border-color: #b8ab8c;
+      }
       #results {
         margin-top: 10px;
       }
@@ -172,6 +186,7 @@
       <div class="toggle">
         <input id="explode" type="checkbox" /> <label for="explode">Explode stack</label>
       </div>
+      <button id="reset" type="button">Reset to defaults</button>
       <div id="dims"></div>
       <div id="status"></div>
       <button id="generate">Generate cut files</button>
